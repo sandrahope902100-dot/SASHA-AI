@@ -39,6 +39,57 @@ insert into public.knowledge_documents(business_id,title,content,approved) value
 ('10000000-0000-0000-0000-000000000001','Roofing FAQ','Roofing-only dummy knowledge',true),
 ('20000000-0000-0000-0000-000000000002','Salon FAQ','Salon-only dummy knowledge',true);
 
+-- Verify owners cannot mutate membership or self-approve profiles/knowledge.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $test$
+begin
+  if has_table_privilege('authenticated','public.business_memberships','INSERT') then
+    raise exception 'FAIL: authenticated users can directly insert memberships';
+  end if;
+  if has_table_privilege('authenticated','public.business_memberships','UPDATE') then
+    raise exception 'FAIL: authenticated users can directly update memberships';
+  end if;
+  if has_column_privilege('authenticated','public.business_profiles','approved_at','UPDATE') then
+    raise exception 'FAIL: business owners can update profile approval timestamps';
+  end if;
+  if has_column_privilege('authenticated','public.business_profiles','approved_at','INSERT') then
+    raise exception 'FAIL: business owners can set profile approval timestamps';
+  end if;
+  if has_column_privilege('authenticated','public.knowledge_documents','approved','UPDATE') then
+    raise exception 'FAIL: business owners can approve their own knowledge documents';
+  end if;
+  if has_column_privilege('authenticated','public.knowledge_documents','approved','INSERT') then
+    raise exception 'FAIL: business owners can create pre-approved knowledge documents';
+  end if;
+  begin
+    insert into public.business_memberships(business_id,user_id,role,status)
+    values ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','member','active');
+    raise exception 'FAIL: direct membership insertion unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.business_profiles set approved_at = now()
+    where business_id = '10000000-0000-0000-0000-000000000001';
+    raise exception 'FAIL: direct profile approval unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.knowledge_documents set approved = true
+    where business_id = '10000000-0000-0000-0000-000000000001';
+    raise exception 'FAIL: direct knowledge approval unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  update public.business_profiles
+  set profile = jsonb_set(profile, '{testEdited}', 'true'::jsonb)
+  where business_id = '10000000-0000-0000-0000-000000000001';
+  update public.knowledge_documents
+  set title = 'Roofing FAQ updated'
+  where business_id = '10000000-0000-0000-0000-000000000001';
+end $test$;
+rollback;
+
 -- Verify self-service registration cannot self-approve and owner membership is automatic.
 begin;
 set local role authenticated;
