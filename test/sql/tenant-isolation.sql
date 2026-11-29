@@ -1,0 +1,69 @@
+\set ON_ERROR_STOP on
+insert into auth.users(id) values
+('00000000-0000-0000-0000-000000000001'),
+('00000000-0000-0000-0000-000000000002');
+
+-- Seed two independent businesses as the database owner.
+insert into public.businesses(id,name,owner_id,status) values
+('10000000-0000-0000-0000-000000000001','Dummy Roofing','00000000-0000-0000-0000-000000000001','active'),
+('20000000-0000-0000-0000-000000000002','Dummy Salon','00000000-0000-0000-0000-000000000002','active');
+
+insert into public.business_profiles(business_id,profile,approved_at) values
+('10000000-0000-0000-0000-000000000001','{"name":"Dummy Roofing","serviceArea":"Test Area A"}',now()),
+('20000000-0000-0000-0000-000000000002','{"name":"Dummy Salon","serviceArea":"Test Area B"}',now());
+
+insert into public.knowledge_documents(business_id,title,content,approved) values
+('10000000-0000-0000-0000-000000000001','Roofing FAQ','Roofing-only dummy knowledge',true),
+('20000000-0000-0000-0000-000000000002','Salon FAQ','Salon-only dummy knowledge',true);
+
+-- Verify roofing owner sees only roofing tenant rows and cannot read salon records.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $$
+declare n integer;
+begin
+  select count(*) into n from public.businesses;
+  if n <> 1 then raise exception 'FAIL: roofing user sees % businesses, expected 1', n; end if;
+  select count(*) into n from public.business_profiles;
+  if n <> 1 then raise exception 'FAIL: roofing user sees % profiles, expected 1', n; end if;
+  select count(*) into n from public.knowledge_documents;
+  if n <> 1 then raise exception 'FAIL: roofing user sees % knowledge docs, expected 1', n; end if;
+  if exists(select 1 from public.knowledge_documents where content = 'Salon-only dummy knowledge') then
+    raise exception 'FAIL: roofing user read salon knowledge';
+  end if;
+end $$;
+
+-- Cross-tenant write attempt must be rejected by row-level security.
+do $$
+begin
+  begin
+    insert into public.knowledge_documents(business_id,title,content)
+    values ('20000000-0000-0000-0000-000000000002','Unauthorized','Cross-tenant write');
+    raise exception 'FAIL: cross-tenant insert unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+rollback;
+
+-- Verify salon owner sees only salon tenant rows.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+do $$
+declare n integer;
+begin
+  select count(*) into n from public.businesses;
+  if n <> 1 then raise exception 'FAIL: salon user sees % businesses, expected 1', n; end if;
+  select count(*) into n from public.business_profiles;
+  if n <> 1 then raise exception 'FAIL: salon user sees % profiles, expected 1', n; end if;
+  select count(*) into n from public.knowledge_documents;
+  if n <> 1 then raise exception 'FAIL: salon user sees % knowledge docs, expected 1', n; end if;
+  if exists(select 1 from public.knowledge_documents where content = 'Roofing-only dummy knowledge') then
+    raise exception 'FAIL: salon user read roofing knowledge';
+  end if;
+end $$;
+rollback;
+
+\echo 'PASS: two-tenant read isolation and cross-tenant write rejection'
