@@ -102,11 +102,21 @@ using (
   and user_id <> (select b.owner_id from public.businesses b where b.id = business_id)
 );
 
+drop policy if exists profiles_read_member on public.business_profiles;
+create policy profiles_read_member on public.business_profiles
+for select to authenticated
+using (private.is_business_member(business_id));
+
 drop policy if exists profiles_manage_admin on public.business_profiles;
 create policy profiles_manage_admin on public.business_profiles
 for all to authenticated
 using (private.is_business_admin(business_id))
 with check (private.is_business_admin(business_id));
+
+drop policy if exists knowledge_read_member on public.knowledge_documents;
+create policy knowledge_read_member on public.knowledge_documents
+for select to authenticated
+using (private.is_business_member(business_id));
 
 drop policy if exists knowledge_manage_admin on public.knowledge_documents;
 create policy knowledge_manage_admin on public.knowledge_documents
