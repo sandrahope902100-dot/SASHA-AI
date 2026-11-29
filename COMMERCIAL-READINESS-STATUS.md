@@ -9,7 +9,7 @@
 
 ## Verified automated results
 
-Latest successful GitHub Actions run: https://github.com/sandrahope902100-dot/SASHA-AI/actions/runs/46278314092
+Latest successful GitHub Actions run: https://github.com/sandrahope902100-dot/SASHA-AI/actions/runs/46280220253
 
 - Frontend production bundle build: PASS
 - Backend smoke tests: 6 passed, 0 failed, 0 skipped
@@ -23,7 +23,13 @@ Latest successful GitHub Actions run: https://github.com/sandrahope902100-dot/SA
   - Self-activation of a new business is rejected.
   - Direct owner update of approval status is rejected.
 
-These database checks ran against a temporary PostgreSQL 16 service created for the GitHub Actions job, using a mock Supabase auth schema/function. They did not connect to or modify the live Supabase project. They are evidence for the SQL policies in this branch, not proof that the policies have been applied to Supabase or wired into the running app.
+These database checks ran against a temporary PostgreSQL 16 service created for the GitHub Actions job, using mock Supabase auth roles/schema/function. They did not connect to or modify the live Supabase project. They are evidence for the SQL policies in this branch, not proof that the policies have been applied to Supabase or wired into the running app.
+
+## Additional security hardening completed
+
+A follow-up migration moved privileged authorization helpers from the exposed `public` schema into a restricted `private` schema. It also removed default public execution rights, granted only the permissions required by authenticated RLS policy evaluation, and updated every dependent policy before removing the old public functions. CI verifies the anonymous role cannot access the private schema or invoke the helpers.
+
+This is an isolated PostgreSQL test result. The migration has not been applied to the live Supabase project.
 
 ## Current implementation boundary
 
