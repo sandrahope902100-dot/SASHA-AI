@@ -50,6 +50,10 @@ jobs:
         env:
           PGPASSWORD: test
         run: psql -h localhost -U postgres -d sasha_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261129000000_tenant_foundation.sql
+      - name: Harden tenant authorization helpers
+        env:
+          PGPASSWORD: test
+        run: psql -h localhost -U postgres -d sasha_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261129000001_harden_tenant_helpers.sql
       - name: Test tenant isolation with two dummy businesses
         env:
           PGPASSWORD: test
