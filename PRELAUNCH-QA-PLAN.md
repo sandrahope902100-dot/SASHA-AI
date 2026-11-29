@@ -47,7 +47,7 @@ A GitHub Actions workflow is configured to run these public checks on relevant p
 - The connected environment could not independently retrieve the live Render HTTP endpoints. The public health endpoint and config endpoint remain pending direct HTTP verification.
 - Render remains configured for manual deployment. No production deployment was triggered for these documentation and QA-only changes.
 
-Do not mark automated checks as passed until an actual run returns successful results.
+Node's built-in syntax check for scripts/smoke-test.js passed in the local validation environment. This verifies JavaScript syntax only, not live endpoint behavior. Do not mark automated checks as passed until an actual HTTP run returns successful results.
 
 ## Controlled functional test matrix
 
