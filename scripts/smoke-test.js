@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 const assert = require("node:assert/strict");
-const baseUrl = (process.env.SASHA_BASE_URL || "https://sasha-ai-ttk7.onrender.com").replace(/\\/+$/, "");
+const baseUrl = (process.env.SASHA_BASE_URL || "https://sasha-ai-ttk7.onrender.com").replace(/\/+$/, "");
 
 async function get(path) {
   return fetch(baseUrl + path, {
@@ -30,9 +30,9 @@ async function main() {
   await check("homepage HTML", async () => {
     const r = await get("/");
     assert.equal(r.status, 200);
-    assert.match(r.headers.get("content-type") || "", /text\\/html/i);
+    assert.match(r.headers.get("content-type") || "", /text\/html/i);
     const html = await r.text();
-    assert.match(html, /<html[\\s>]/i);
+    assert.match(html, /<html[\s>]/i);
     assert.match(html, /id=["']root["']/i);
   });
 
@@ -42,7 +42,7 @@ async function main() {
     assert.equal(r.headers.get("x-content-type-options"), "nosniff");
     assert.equal(r.headers.get("x-frame-options"), "DENY");
     assert.equal(r.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
-    assert.match(r.headers.get("permissions-policy") || "", /microphone=\\(self\\)/);
+    assert.match(r.headers.get("permissions-policy") || "", /microphone=\(self\)/);
   });
 
   await check("health endpoint", async () => {
