@@ -175,3 +175,37 @@ The following were rechecked against the connected Render service, current repos
 - Static parsing of `server.js`, `package.json` and the PWA manifest passed. This is not a substitute for a full Render build, live HTTP checks or Android voice/microphone acceptance testing.
 
 **Decision remains unchanged: supervised demonstration only; not approved for paid or unsupervised business use.**
+
+
+## 12. Recheck — 29 November 2026
+
+### Latest live deployment
+- Render deployment `dep-dc679ugu01pc73bf2fug` completed successfully at 18:55:28 UTC on 29 November 2026.
+- Build logs show Vite production build completed successfully. The npm audit output during this build reported zero vulnerabilities.
+- Startup logs report `Sasha AI running on port 10000`, primary model `gemini-3.1-flash-lite`, backup model `gemini-3.5-flash-lite`, and `Business profile: not configured`.
+- Render reports the service live at https://sasha-ai-ttk7.onrender.com.
+- This deployment is the current application runtime. The previous deployment was deactivated after the new deployment succeeded.
+
+### Current Render configuration
+- Service remains on the Free plan, one instance, Oregon region.
+- Automatic deployment remains disabled; GitHub commits do not automatically deploy.
+- Render health-check path remains blank. The server has a GET /healthz endpoint, but a successful direct HTTP response has not been independently recorded.
+- The Render connector available for this review does not expose a service-settings update operation, so the health-check path was not changed.
+
+### QA work completed
+- Added scripts/smoke-test.js with low-cost GET-only checks for the homepage, security headers, /healthz and /api/config. It intentionally avoids calling Gemini chat or Fish Audio speech endpoints to prevent consuming provider quota.
+- Added a GitHub Actions workflow for relevant pull requests and manual workflow runs.
+- Added PRELAUNCH-QA-PLAN.md with functional, privacy, voice and Android acceptance criteria.
+- QA pull request #1 was merged into main as commit `997a40fc92c4f2d0bf753b5edeeb4705dabd9e68`.
+- Node syntax validation of the smoke-test script passed.
+- GitHub reported zero workflow runs after the merge. Therefore, no live smoke test is recorded as passed.
+- These QA/documentation changes do not modify application runtime code. No Render deployment was triggered for them.
+
+### Remaining acceptance work
+1. Obtain an actual HTTP run of the automated smoke checks and record the output.
+2. Configure Render healthCheckPath to /healthz only after confirming the endpoint returns HTTP 200.
+3. Complete the controlled text, context, truthfulness, failure-recovery, voice and Android usability test matrix in PRELAUNCH-QA-PLAN.md.
+4. Reconfirm Fish Audio model availability and commercial terms before relying on voice after 30 November 2026.
+5. Keep the release decision at supervised demonstration only until critical tests and privacy/operational requirements are satisfied.
+
+**Current release decision — unchanged:** supervised demonstration only; not approved for paid or unsupervised customer deployment.
