@@ -54,6 +54,10 @@ jobs:
         env:
           PGPASSWORD: test
         run: psql -h localhost -U postgres -d sasha_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261129000001_harden_tenant_helpers.sql
+      - name: Lock self-service membership and approval privileges
+        env:
+          PGPASSWORD: test
+        run: psql -h localhost -U postgres -d sasha_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261129000002_lock_membership_and_approval_fields.sql
       - name: Test tenant isolation with two dummy businesses
         env:
           PGPASSWORD: test
