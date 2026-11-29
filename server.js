@@ -268,26 +268,60 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+async function readWithIdleTimeout(reader, idleTimeoutMs) {
+  let timeout;
+  try {
+    return await Promise.race([
+      reader.read(),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => {
+          reader.cancel().catch(() => {});
+          reject(new Error("The AI response stalled. Please try again."));
+        }, idleTimeoutMs);
+      })
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function requestGemini(model, contents, signal) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
     encodeURIComponent(model) + ":streamGenerateContent?alt=sse";
+  const attemptController = new AbortController();
 
-  return fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": GEMINI_API_KEY
-    },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-      contents,
-      generationConfig: {
-        temperature: 0.45,
-        maxOutputTokens: 1200
-      }
-    }),
-    signal
-  });
+  if (signal.aborted) throw new Error("The request was cancelled.");
+
+  const abortFromParent = () => attemptController.abort();
+  signal.addEventListener("abort", abortFromParent, { once: true });
+
+  // Bound each model connection attempt so a stalled provider does not consume
+  // the entire chat deadline before the backup model gets a chance.
+  const attemptTimeout = setTimeout(() => {
+    attemptController.abort();
+  }, 9000);
+
+  try {
+    return await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+        contents,
+        generationConfig: {
+          temperature: 0.45,
+          maxOutputTokens: 1200
+        }
+      }),
+      signal: attemptController.signal
+    });
+  } finally {
+    clearTimeout(attemptTimeout);
+    signal.removeEventListener("abort", abortFromParent);
+  }
 }
 
 async function getGeminiStream(contents, signal) {
@@ -420,7 +454,7 @@ app.post("/api/chat", chatRateLimit, async (req, res) => {
     const decoder = new TextDecoder();
 
     while (true) {
-      const result = await reader.read();
+      const result = await readWithIdleTimeout(reader, 20000);
       if (result.done) break;
       if (controller.signal.aborted) break;
 
