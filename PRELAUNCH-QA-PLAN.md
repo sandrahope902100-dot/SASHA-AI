@@ -37,7 +37,17 @@ The script checks only GET endpoints and intentionally does not call /api/chat o
 
 A successful smoke test is not an AI quality, provider connectivity, privacy-compliance or production-readiness certification.
 
-A GitHub Actions workflow runs these public checks on relevant pull requests and can also be started manually.
+A GitHub Actions workflow is configured to run these public checks on relevant pull requests and can also be started manually.
+
+## Automation execution status — 29 November 2026
+
+- QA changes were merged into the main branch in GitHub pull request #1 (merge commit 997a40fc92c4f2d0bf753b5edeeb4705dabd9e68).
+- The merged changes add the public smoke-test script, a GitHub Actions workflow and this QA plan. They do not change production application code.
+- GitHub reported zero workflow runs for the QA commit when checked after merge. Therefore, the automated smoke test has **not been recorded as executed or passed**.
+- The connected environment could not independently retrieve the live Render HTTP endpoints. The public health endpoint and config endpoint remain pending direct HTTP verification.
+- Render remains configured for manual deployment. No production deployment was triggered for these documentation and QA-only changes.
+
+Do not mark automated checks as passed until an actual run returns successful results.
 
 ## Controlled functional test matrix
 
