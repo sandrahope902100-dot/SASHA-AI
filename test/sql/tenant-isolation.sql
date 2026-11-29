@@ -3,6 +3,29 @@ insert into auth.users(id) values
 ('00000000-0000-0000-0000-000000000001'),
 ('00000000-0000-0000-0000-000000000002');
 
+-- Verify privileged helper functions are private and not callable by anonymous clients.
+do $test$
+begin
+  if has_schema_privilege('anon', 'private', 'USAGE') then
+    raise exception 'FAIL: anon can use the private schema';
+  end if;
+  if not has_schema_privilege('authenticated', 'private', 'USAGE') then
+    raise exception 'FAIL: authenticated role cannot use private schema';
+  end if;
+  if has_function_privilege('anon', 'private.is_business_member(uuid)', 'EXECUTE') then
+    raise exception 'FAIL: anon can execute the membership helper';
+  end if;
+  if has_function_privilege('anon', 'private.is_business_admin(uuid)', 'EXECUTE') then
+    raise exception 'FAIL: anon can execute the admin helper';
+  end if;
+  if not has_function_privilege('authenticated', 'private.is_business_member(uuid)', 'EXECUTE') then
+    raise exception 'FAIL: authenticated role cannot execute the membership helper';
+  end if;
+  if to_regprocedure('public.is_business_member(uuid)') is not null then
+    raise exception 'FAIL: old public membership helper still exists';
+  end if;
+end $test$;
+
 -- Seed two independent businesses as the database owner.
 insert into public.businesses(id,name,owner_id,status) values
 ('10000000-0000-0000-0000-000000000001','Dummy Roofing','00000000-0000-0000-0000-000000000001','active'),
