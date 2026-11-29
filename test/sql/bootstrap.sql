@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+create role anon nologin;
 create role authenticated nologin;
 create schema auth;
 grant usage on schema auth to authenticated;
