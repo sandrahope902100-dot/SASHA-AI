@@ -268,6 +268,23 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+async function readWithIdleTimeout(reader, idleTimeoutMs) {
+  let timeout;
+  try {
+    return await Promise.race([
+      reader.read(),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => {
+          reader.cancel().catch(() => {});
+          reject(new Error("The AI response stalled. Please try again."));
+        }, idleTimeoutMs);
+      })
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function requestGemini(model, contents, signal) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
     encodeURIComponent(model) + ":streamGenerateContent?alt=sse";
@@ -437,7 +454,7 @@ app.post("/api/chat", chatRateLimit, async (req, res) => {
     const decoder = new TextDecoder();
 
     while (true) {
-      const result = await reader.read();
+      const result = await readWithIdleTimeout(reader, 20000);
       if (result.done) break;
       if (controller.signal.aborted) break;
 
