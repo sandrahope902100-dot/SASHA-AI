@@ -16,6 +16,48 @@ insert into public.knowledge_documents(business_id,title,content,approved) value
 ('10000000-0000-0000-0000-000000000001','Roofing FAQ','Roofing-only dummy knowledge',true),
 ('20000000-0000-0000-0000-000000000002','Salon FAQ','Salon-only dummy knowledge',true);
 
+-- Verify self-service registration cannot self-approve and owner membership is automatic.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $
+declare new_business_id uuid; current_status text; owner_memberships integer;
+begin
+  insert into public.businesses(name,owner_id)
+  values ('Pending Test Business', auth.uid())
+  returning id into new_business_id;
+
+  select status into current_status
+  from public.businesses where id = new_business_id;
+  if current_status <> 'pending' then
+    raise exception 'FAIL: newly registered business was not pending approval';
+  end if;
+
+  select count(*) into owner_memberships
+  from public.business_memberships
+  where business_id = new_business_id and user_id = auth.uid() and role = 'owner' and status = 'active';
+  if owner_memberships <> 1 then
+    raise exception 'FAIL: owner membership trigger did not create exactly one owner membership';
+  end if;
+
+  begin
+    insert into public.businesses(name,owner_id,status)
+    values ('Self Approved Business', auth.uid(), 'active');
+    raise exception 'FAIL: business owner self-activated a new account';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    update public.businesses set status = 'suspended'
+    where id = '10000000-0000-0000-0000-000000000001';
+    raise exception 'FAIL: business owner changed approval status directly';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $;
+rollback;
+
 -- Verify roofing owner sees only roofing tenant rows and cannot read salon records.
 begin;
 set local role authenticated;
