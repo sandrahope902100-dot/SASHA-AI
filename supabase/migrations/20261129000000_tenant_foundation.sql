@@ -108,7 +108,7 @@ using (owner_id = auth.uid() or public.is_business_member(id));
 drop policy if exists businesses_create_self on public.businesses;
 create policy businesses_create_self on public.businesses
 for insert to authenticated
-with check (owner_id = auth.uid());
+with check (owner_id = auth.uid() and status = 'pending');
 
 drop policy if exists businesses_update_owner on public.businesses;
 create policy businesses_update_owner on public.businesses
@@ -178,8 +178,10 @@ using (public.is_business_admin(business_id))
 with check (public.is_business_admin(business_id));
 
 grant usage on schema public to authenticated;
+grant select, insert, delete on public.businesses to authenticated;
+revoke update on public.businesses from authenticated;
+grant update (name) on public.businesses to authenticated;
 grant select, insert, update, delete on
-  public.businesses,
   public.business_memberships,
   public.business_profiles,
   public.knowledge_documents
