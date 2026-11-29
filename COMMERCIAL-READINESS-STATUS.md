@@ -9,7 +9,7 @@
 
 ## Verified automated results
 
-Latest successful GitHub Actions run: https://github.com/sandrahope902100-dot/SASHA-AI/actions/runs/46280220253
+Latest successful GitHub Actions run: https://github.com/sandrahope902100-dot/SASHA-AI/actions/runs/46280394950
 
 - Frontend production bundle build: PASS
 - Backend smoke tests: 6 passed, 0 failed, 0 skipped
@@ -30,6 +30,10 @@ These database checks ran against a temporary PostgreSQL 16 service created for 
 A follow-up migration moved privileged authorization helpers from the exposed `public` schema into a restricted `private` schema. It also removed default public execution rights, granted only the permissions required by authenticated RLS policy evaluation, and updated every dependent policy before removing the old public functions. CI verifies the anonymous role cannot access the private schema or invoke the helpers.
 
 This is an isolated PostgreSQL test result. The migration has not been applied to the live Supabase project.
+
+## Membership and approval safety boundary
+
+Self-service membership mutation is intentionally disabled. The current policy foundation does not yet contain a verified invitation, acceptance, or platform-operator approval workflow, so granting owners direct membership-write privileges would create an unsafe access-grant path. Profile and knowledge content remain editable by authorized business owners/admins, but approval fields are protected from those users until a separate trusted approval workflow exists.
 
 ## Current implementation boundary
 
