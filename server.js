@@ -255,6 +255,7 @@ function createRateLimiter(name, windowMs, maxRequests) {
 
 const chatRateLimit = createRateLimiter("chat", 60 * 1000, 12);
 const speechRateLimit = createRateLimiter("speech", 60 * 1000, 18);
+const assistantLookupRateLimit = createRateLimiter("assistant-lookup", 60 * 1000, 40);
 
 function prepareContents(messages) {
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > 20) {
@@ -608,7 +609,7 @@ app.get("/healthz", (req, res) => {
   });
 });
 
-app.get("/api/config", async (req, res) => {
+app.get("/api/config", assistantLookupRateLimit, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const assistantSlug = cleanString(req.query.assistantSlug, 80).toLowerCase();
   if (assistantSlug) {
