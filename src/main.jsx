@@ -1,6 +1,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import TenantPortal from "./TenantPortal.jsx";
 
 function SashaAI() {
   const [messages, setMessages] = useState([
@@ -1050,6 +1051,6 @@ function SashaAI() {
   );
 }
 
-createRoot(
-  document.getElementById("root")
-).render(<SashaAI />);
+const root = createRoot(document.getElementById("root"));
+if (window.location.pathname.replace(/\/$/, "") === "/business") root.render(<TenantPortal />);
+else root.render(<SashaAI />);
