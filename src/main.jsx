@@ -1,8 +1,10 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import TenantPortal from "./TenantPortal.jsx";
+import FounderConsole from "./FounderConsole.jsx";
 
-function SashaAI() {
+function SashaAI({ assistantSlug = "" }) {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
@@ -12,7 +14,7 @@ function SashaAI() {
 
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
@@ -27,7 +29,8 @@ function SashaAI() {
   const voiceRequestRef = useRef(0);
   const speechQueueRef = useRef([]);
   const speechWorkerRef = useRef(false);
-  const voiceEnabledRef = useRef(true);
+  const voiceEnabledRef = useRef(false);
+  const manualPlaybackRef = useRef(false);
   const nextSpeechRef = useRef(null);
 
   useEffect(() => {
@@ -37,12 +40,19 @@ function SashaAI() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch("/api/config", { signal: controller.signal })
+    fetch("/api/config" + (assistantSlug ? "?assistantSlug=" + encodeURIComponent(assistantSlug) : ""), { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw new Error("Business configuration unavailable.");
         return response.json();
       })
-      .then(config => setBusinessConfig(config))
+      .then(config => {
+        setBusinessConfig(config);
+        if (assistantSlug && config.greeting) {
+          setMessages(current => current.length === 1 && current[0]?.role === "assistant"
+            ? [{ role: "assistant", text: config.greeting }]
+            : current);
+        }
+      })
       .catch(error => {
         if (error.name !== "AbortError") {
           console.error("Sasha business configuration could not load:", error);
@@ -50,7 +60,7 @@ function SashaAI() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [assistantSlug]);
 
   useEffect(() => {
     const handleInstallPrompt = event => {
@@ -123,6 +133,12 @@ function SashaAI() {
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
+    }
+
+    if (manualPlaybackRef.current) {
+      manualPlaybackRef.current = false;
+      voiceEnabledRef.current = false;
+      setVoiceEnabled(false);
     }
 
     setSpeaking(false);
@@ -276,6 +292,12 @@ function SashaAI() {
         speechWorkerRef.current = false;
         setSpeaking(false);
 
+        if (manualPlaybackRef.current) {
+          manualPlaybackRef.current = false;
+          voiceEnabledRef.current = false;
+          setVoiceEnabled(false);
+        }
+
         if (
           speechQueueRef.current.length &&
           voiceEnabledRef.current
@@ -284,6 +306,15 @@ function SashaAI() {
         }
       }
     }
+  }
+
+  function speakMessage(text) {
+    if (!text?.trim()) return;
+    stopSpeaking();
+    manualPlaybackRef.current = !voiceEnabledRef.current;
+    voiceEnabledRef.current = true;
+    if (manualPlaybackRef.current) setVoiceEnabled(true);
+    queueSpeech(text.trim());
   }
 
   function toggleVoice() {
@@ -373,7 +404,8 @@ function SashaAI() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          messages: history
+          messages: history,
+          ...(assistantSlug ? { assistantSlug } : {})
         })
       });
 
@@ -663,7 +695,7 @@ function SashaAI() {
       gap: 8px;
     }
 
-    .install-button {
+    .portal-link {\n      color: #bfe6ff;\n      border: 1px solid #438dca;\n      background: #132b45;\n      padding: 10px 12px;\n      border-radius: 22px;\n      font-size: 12px;\n      text-decoration: none;\n      white-space: nowrap;\n    }\n\n    .install-button {
       border: 1px solid #4dbdff;
       background: linear-gradient(135deg, #147bc2, #173d78);
       color: #ffffff;
@@ -673,6 +705,22 @@ function SashaAI() {
       font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
+    }
+
+    .message-actions {
+      display: flex;
+      gap: 8px;
+      margin: 6px 0 0 4px;
+    }
+
+    .message-actions button {
+      border: 1px solid #355675;
+      background: #10243a;
+      color: #a9d9ff;
+      border-radius: 14px;
+      padding: 6px 10px;
+      font-size: 11px;
+      cursor: pointer;
     }
 
     .voice-toggle {
@@ -872,12 +920,12 @@ function SashaAI() {
           <div className="brand">
             <img className="orb" src="/sasha-avatar.jpg" alt="Sasha AI" />
             <div>
-              <h1>SASHA AI</h1>
+              <h1>{businessConfig?.productName || "SASHA AI"}</h1>
               <small>{businessConfig?.businessMode ? "AI CUSTOMER ASSISTANT" : "YOUR AI COMPANION"}</small>
             </div>
           </div>
 
-          <div className="header-actions">
+          <div className="header-actions">\n            <a className="portal-link" href="/business">Business Portal</a>
             {installPrompt && (
               <button
                 className="install-button"
@@ -894,7 +942,7 @@ function SashaAI() {
               type="button"
             >
               {voiceEnabled
-                ? speaking ? "🔊 Speaking..." : "🔊 Voice ON"
+                ? speaking ? "🔊 Voice ready" : "🔊 Voice ON"
                 : "🔇 Voice OFF"}
             </button>
           </div>
@@ -908,7 +956,9 @@ function SashaAI() {
 
           <div className="status">
             {businessConfig?.businessMode
-              ? "BUSINESS MODE • POWERED BY SASHA AI"
+              ? businessConfig.parentBrand
+                ? "BUSINESS MODE • POWERED BY " + businessConfig.parentBrand
+                : "BUSINESS ASSISTANT"
               : "POWERED BY ORBITAL X FUTURE"}
           </div>
 
@@ -928,11 +978,21 @@ function SashaAI() {
               {item.role === "assistant" && (
                 <img className="assistant-avatar" src="/sasha-avatar.jpg" alt="Sasha AI" />
               )}
-              <div className="bubble">
-                {item.text || (
-                  loading && index === messages.length - 1
-                    ? "Sasha is thinking..."
-                    : ""
+              <div>
+                <div className="bubble">
+                  {item.text || (
+                    loading && index === messages.length - 1
+                      ? "Sasha is thinking..."
+                      : ""
+                  )}
+                </div>
+                {item.role === "assistant" && item.text?.trim() && (
+                  <div className="message-actions">
+                    <button type="button" onClick={() => speakMessage(item.text)}>▶ Play response</button>
+                    {speaking && index === messages.length - 1 && (
+                      <button type="button" onClick={stopSpeaking}>■ Stop</button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
@@ -991,7 +1051,11 @@ function SashaAI() {
           </form>
 
           <div className="footer">
-            SASHA AI • POWERED BY ORBITAL X FUTURE
+            {businessConfig?.businessMode
+              ? businessConfig.parentBrand
+                ? businessConfig.productName + " • POWERED BY " + businessConfig.parentBrand
+                : businessConfig.productName
+              : "SASHA AI • POWERED BY ORBITAL X FUTURE"}
           </div>
           <p className="privacy-notice">
             Prototype privacy notice: Messages are sent to Google Gemini to generate replies. Microphone transcription uses your browser/device speech-recognition service and may be processed under that provider's terms. When voice is enabled, reply text is also sent to Fish Audio for speech generation. This app does not save chat history; refreshing the page clears this conversation. Provider processing and retention depend on their policies and your account tier. Do not enter passwords, payment details, confidential business information, or sensitive personal information.
@@ -1002,6 +1066,10 @@ function SashaAI() {
   );
 }
 
-createRoot(
-  document.getElementById("root")
-).render(<SashaAI />);
+const root = createRoot(document.getElementById("root"));
+const currentPath = window.location.pathname.replace(/\/$/, "");
+const assistantMatch = currentPath.match(/^\/a\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+if (currentPath === "/founder") root.render(<FounderConsole />);
+else if (currentPath === "/business") root.render(<TenantPortal />);
+else if (assistantMatch) root.render(<SashaAI assistantSlug={assistantMatch[1]} />);
+else root.render(<SashaAI />);
