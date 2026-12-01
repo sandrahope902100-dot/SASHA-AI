@@ -146,7 +146,7 @@ export default function TenantPortal() {
           {!businesses.length && <p>No business accounts yet. Create your first one below.</p>}
           <h3>Add a business</h3>
           <form onSubmit={createBusiness}>
-            <label>Business name<input required minLength="2" maxLength="120" value={business.business_name} onChange={e => setBusiness(v => ({ ...v, business_name: e.target.value, business_slug: v.business_slug || slugify(e.target.value) }))} /></label>
+            <label>Business name<input required minLength="2" maxLength="120" value={business.business_name} onChange={e => setBusiness(v => ({ ...v, business_name: e.target.value, business_slug: slugify(e.target.value) }))} /></label>
             <label>Business slug<input required maxLength="80" value={business.business_slug} onChange={e => setBusiness(v => ({ ...v, business_slug: slugify(e.target.value) }))} /></label>
             <label>Industry<input maxLength="80" value={business.industry} onChange={e => setBusiness(v => ({ ...v, industry: e.target.value }))} /></label>
             <label>Website (optional)<input type="url" placeholder="https://" value={business.website_url} onChange={e => setBusiness(v => ({ ...v, website_url: e.target.value }))} /></label>
