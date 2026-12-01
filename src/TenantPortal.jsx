@@ -8,7 +8,7 @@ const blank = {
   owner_contact_phone: "", internal_escalation_email: "", business_country: "",
   business_city: "", business_region: "", business_address_private: "",
   timezone: "America/Jamaica", currency_code: "JMD", business_description: "",
-  services_summary: "", opening_hours: "", service_area: "", preferred_language: "English"
+  services_summary: "", opening_hours: "", service_area: "", preferred_language: "English", common_questions: "", customer_policies: "", booking_process: ""
 };
 const slugify = value => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 
@@ -117,9 +117,22 @@ export default function TenantPortal() {
       greeting: "Hello! I am the virtual assistant for " + name + ". How can I help you today?",
       branding_mode: "white_label", enabled: false
     });
+    const initialKnowledge = [
+      { item_type: "faq", title: "Common customer questions", content: business.common_questions.trim() },
+      { item_type: "policy", title: "Customer policies and conditions", content: business.customer_policies.trim() },
+      { item_type: "other", title: "Booking or order process", content: business.booking_process.trim() }
+    ].filter(entry => entry.content);
+    let knowledgeError = null;
+    if (initialKnowledge.length) {
+      const { error } = await supabase.from("sasha_knowledge_items").insert(
+        initialKnowledge.map(entry => ({ business_id: data.id, ...entry, is_published: false }))
+      );
+      knowledgeError = error;
+    }
     setBusiness(blank); setPrivacyAccepted(false); setTermsAccepted(false); await refreshBusinesses(); setSelected(data.id); setBusy(false);
     if (assistantError) setError("Business saved, but assistant setup needs attention: " + assistantError.message);
-    else setMessage("Business created as pending. ORBITAL X FUTURE approval is required before the assistant can be activated.");
+    else if (knowledgeError) setMessage("Business created. Some initial FAQ/policy drafts need to be added again: " + knowledgeError.message);
+    else setMessage("Business created as pending. Your FAQ and policy notes are private drafts. ORBITAL X FUTURE approval and publication are required before customers can use them.");
   }
 
   async function saveAssistant(event) {
@@ -192,13 +205,25 @@ export default function TenantPortal() {
             <label>Services / products and prices<textarea required maxLength="4000" value={business.services_summary} onChange={e => setBusiness(v => ({ ...v, services_summary: e.target.value }))} placeholder="List services/products, prices or price ranges, and any important conditions. Sasha must not guess missing prices." /></label>
             <label>Opening hours<textarea maxLength="1000" value={business.opening_hours} onChange={e => setBusiness(v => ({ ...v, opening_hours: e.target.value }))} placeholder="e.g. Mon–Fri 9am–5pm; Saturday 10am–2pm; Sunday closed" /></label>
             <label>Service area / delivery area<textarea maxLength="500" value={business.service_area} onChange={e => setBusiness(v => ({ ...v, service_area: e.target.value }))} /></label>
+            <label>Common customer questions (optional)<textarea maxLength="4000" value={business.common_questions} onChange={e => setBusiness(v => ({ ...v, common_questions: e.target.value }))} placeholder="Add questions customers often ask and the accurate answers Sasha should use." /></label>
+            <label>Customer policies and conditions (optional)<textarea maxLength="4000" value={business.customer_policies} onChange={e => setBusiness(v => ({ ...v, customer_policies: e.target.value }))} placeholder="Refunds, cancellations, deposits, warranties, delivery terms, age restrictions, etc." /></label>
+            <label>How customers book, order or request service (optional)<textarea maxLength="3000" value={business.booking_process} onChange={e => setBusiness(v => ({ ...v, booking_process: e.target.value }))} placeholder="Explain the steps and the contact method. Sasha will not claim to complete a booking or payment." /></label>
             <label>Website (optional)<input type="url" placeholder="https://" value={business.website_url} onChange={e => setBusiness(v => ({ ...v, website_url: e.target.value }))} /></label>
             <label>Public email (optional)<input type="email" value={business.public_contact_email} onChange={e => setBusiness(v => ({ ...v, public_contact_email: e.target.value }))} /></label>
             <label>Public phone (optional; visible to customers)<input maxLength="40" value={business.public_contact_phone} onChange={e => setBusiness(v => ({ ...v, public_contact_phone: e.target.value }))} /></label>
             <label>Internal escalation email (private; used for future support workflows)<input type="email" maxLength="254" value={business.internal_escalation_email} onChange={e => setBusiness(v => ({ ...v, internal_escalation_email: e.target.value }))} /></label>
-            <div className="tenant-privacy-panel"><strong>Privacy and confidentiality</strong><p>Your workspace is tied to your signed-in account. Database access rules restrict each business owner to their own business records. Your owner contact details, private address and internal escalation email are not sent to the public assistant. Only business details and knowledge explicitly approved for publication can be used in customer conversations. ORBITAL X FUTURE platform administrators may access account data when necessary for security, support, review or service operation. Do not submit passwords, payment-card data or sensitive personal/customer records.</p>
+            <div className="tenant-privacy-panel"><strong>Privacy and confidentiality</strong><p>Your workspace is tied to your signed-in account. Database access rules restrict each business owner to their own business records. Your owner contact details, private address and internal escalation email are not sent to the public assistant. Business name, category, location, description, services, hours, service area and public contact details are intended for customers once your assistant is approved and activated. FAQ, policy and booking notes start as private drafts and require separate platform publication. ORBITAL X FUTURE administrators may access account data when necessary for security, support, review or service operation. Do not submit passwords, payment-card data or sensitive personal/customer records.</p>
               <label className="tenant-check"><input type="checkbox" checked={privacyAccepted} onChange={e => setPrivacyAccepted(e.target.checked)} required /> I have read and accept the privacy and data-use notice.</label>
-              <label className="tenant-check"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required /> I confirm I am authorised to register this business and agree to the Sasha AI service terms.</label>
+              <details className="tenant-terms"><summary>Read the Sasha AI service terms</summary><ul>
+                <li>You confirm you are authorised to register the business and that the details and materials you submit are accurate and that you have permission to use them.</li>
+                <li>Your account and business workspace are for your own business. You must keep your password private and notify ORBITAL X FUTURE if you suspect unauthorised access.</li>
+                <li>Business profile fields marked for customer use may be displayed by the assistant after platform approval and activation. Knowledge notes remain private drafts until separately reviewed and published.</li>
+                <li>Sasha provides information from the approved business profile. She does not independently confirm stock, prices, availability, bookings, payments, refunds or service completion.</li>
+                <li>You remain responsible for reviewing business information, policies, legal compliance and customer-facing answers before publication.</li>
+                <li>Do not upload payment-card data, passwords, government identity numbers, medical records or confidential customer information.</li>
+                <li>Account activation is subject to ORBITAL X FUTURE review. Submission does not guarantee approval, uninterrupted availability or a particular business outcome.</li>
+              </ul></details>
+              <label className="tenant-check"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required /> I confirm I am authorised to register this business, the information is accurate, and I agree to the terms above.</label>
             </div>
             <button disabled={busy || !privacyAccepted || !termsAccepted}>Submit business for review</button>
           </form>
