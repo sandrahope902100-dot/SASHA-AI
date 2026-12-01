@@ -33,7 +33,7 @@ export default function TenantPortal() {
 
   const refreshBusinesses = useCallback(async () => {
     const { data, error: err } = await supabase.from("sasha_businesses")
-      .select("id,business_name,business_slug,industry,status,website_url,public_contact_email,public_contact_phone,owner_contact_name,owner_contact_phone,internal_escalation_email,business_country,business_city,business_region,business_address_private,timezone,currency_code,business_description,services_summary,opening_hours,service_area,preferred_language")
+      .select("*")
       .order("created_at", { ascending: false });
     if (err) { setError(err.message); return; }
     setBusinesses(data || []);
@@ -133,6 +133,24 @@ export default function TenantPortal() {
     if (assistantError) setError("Business saved, but assistant setup needs attention: " + assistantError.message);
     else if (knowledgeError) setMessage("Business created. Some initial FAQ/policy drafts need to be added again: " + knowledgeError.message);
     else setMessage("Business created as pending. Your FAQ and policy notes are private drafts. ORBITAL X FUTURE approval and publication are required before customers can use them.");
+  }
+
+  async function createMissingAssistant() {
+    const businessRow = businesses.find(row => row.id === selected);
+    if (!businessRow) return;
+    setBusy(true); setError(""); setMessage("");
+    const slug = slugify(businessRow.business_slug || businessRow.business_name) + "-sasha";
+    const { data, error: err } = await supabase.from("sasha_assistants").insert({
+      business_id: selected, public_slug: slug, display_name: "Sasha AI",
+      greeting: "Hello! I am the virtual assistant for " + businessRow.business_name + ". How can I help you today?",
+      branding_mode: "white_label", enabled: false
+    }).select("id,business_id,public_slug,display_name,greeting,branding_mode,enabled").single();
+    setBusy(false);
+    if (err) setError(err.message); else {
+      setAssistant(data);
+      setAssistantForm({ display_name: data.display_name, greeting: data.greeting, branding_mode: data.branding_mode });
+      setMessage("Dedicated assistant created and linked to this business. It remains inactive until founder approval, payment verification and knowledge publication.");
+    }
   }
 
   async function saveAssistant(event) {
@@ -236,7 +254,7 @@ export default function TenantPortal() {
           {selected && <>
             <section className="tenant-card">
               <h2>{businesses.find(row => row.id === selected)?.business_name || "Business workspace"}</h2>
-              <p>Workspace access is enforced by database Row Level Security. Pending accounts remain private and cannot activate a public assistant.</p>
+              <p>Workspace access is enforced by database Row Level Security. Your assistant is permanently linked to this business workspace; it cannot be activated until platform review, commercial verification and knowledge publication are complete.</p><p className="tenant-muted">Owner account: {businesses.find(row => row.id === selected)?.owner_email || session.user.email} · Application: {businesses.find(row => row.id === selected)?.status?.replaceAll("_", " ")} · Payment: {businesses.find(row => row.id === selected)?.payment_status || "not set"}</p>
               <form onSubmit={saveAssistant}>
                 <h3>Assistant settings</h3>
                 {assistant ? <>
@@ -245,7 +263,7 @@ export default function TenantPortal() {
                   <label>Branding<select value={assistantForm.branding_mode} onChange={e => setAssistantForm(v => ({ ...v, branding_mode: e.target.value }))}><option value="white_label">White label</option><option value="powered_by_orbital">Powered by ORBITAL X FUTURE</option></select></label>
                   <p className="tenant-muted">Assistant slug: {assistant.public_slug} · {assistant.enabled ? "Activated" : "Awaiting platform activation"}</p>{assistant.enabled && <p><a href={"/a/" + assistant.public_slug} target="_blank" rel="noreferrer">Open customer-facing assistant</a></p>}
                   <button disabled={busy}>Save assistant settings</button>
-                </> : <p>Assistant configuration is not available for this business yet.</p>}
+                </> : <><p>Assistant configuration is missing. Create the dedicated assistant record for this business before proceeding.</p><button type="button" disabled={busy} onClick={createMissingAssistant}>Create linked Sasha assistant</button></>}
               </form>
             </section>
             <section className="tenant-card">
