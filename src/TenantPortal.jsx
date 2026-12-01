@@ -109,7 +109,7 @@ export default function TenantPortal() {
       preferred_language: business.preferred_language,
       privacy_notice_accepted_at: new Date().toISOString(),
       terms_accepted_at: new Date().toISOString(),
-      consent_version: "2026-12-01-v1"
+      consent_version: "2026-12-02-v1"
     }).select("id").single();
     if (err) { setBusy(false); setError(err.message); return; }
     const { error: assistantError } = await supabase.from("sasha_assistants").insert({
@@ -239,7 +239,7 @@ export default function TenantPortal() {
                   <label>Assistant name<input required maxLength="80" value={assistantForm.display_name} onChange={e => setAssistantForm(v => ({ ...v, display_name: e.target.value }))} /></label>
                   <label>Greeting<textarea required maxLength="500" value={assistantForm.greeting} onChange={e => setAssistantForm(v => ({ ...v, greeting: e.target.value }))} /></label>
                   <label>Branding<select value={assistantForm.branding_mode} onChange={e => setAssistantForm(v => ({ ...v, branding_mode: e.target.value }))}><option value="white_label">White label</option><option value="powered_by_orbital">Powered by ORBITAL X FUTURE</option></select></label>
-                  <p className="tenant-muted">Assistant slug: {assistant.public_slug} · {assistant.enabled ? "Activated" : "Not activated"}</p>
+                  <p className="tenant-muted">Assistant slug: {assistant.public_slug} · {assistant.enabled ? "Activated" : "Awaiting platform activation"}</p>{assistant.enabled && <p><a href={"/a/" + assistant.public_slug} target="_blank" rel="noreferrer">Open customer-facing assistant</a></p>}
                   <button disabled={busy}>Save assistant settings</button>
                 </> : <p>Assistant configuration is not available for this business yet.</p>}
               </form>
