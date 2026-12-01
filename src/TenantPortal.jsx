@@ -8,7 +8,7 @@ const blank = {
   owner_contact_phone: "", internal_escalation_email: "", business_country: "",
   business_city: "", business_region: "", business_address_private: "",
   timezone: "America/Jamaica", currency_code: "JMD", business_description: "",
-  services_summary: "", opening_hours: "", service_area: "", preferred_language: "English", common_questions: "", customer_policies: "", booking_process: ""
+  services_summary: "", opening_hours: "", service_area: "", preferred_language: "English", common_questions: "", customer_policies: "", booking_process: "", brand_voice: "", pricing_rules: "", customer_complaints: "", handoff_rules: ""
 };
 const slugify = value => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 
@@ -33,7 +33,7 @@ export default function TenantPortal() {
 
   const refreshBusinesses = useCallback(async () => {
     const { data, error: err } = await supabase.from("sasha_businesses")
-      .select("id,business_name,business_slug,industry,status,website_url,public_contact_email,public_contact_phone,owner_contact_name,owner_contact_phone,internal_escalation_email,business_country,business_city,business_region,business_address_private,timezone,currency_code,business_description,services_summary,opening_hours,service_area,preferred_language")
+      .select("*")
       .order("created_at", { ascending: false });
     if (err) { setError(err.message); return; }
     setBusinesses(data || []);
@@ -120,7 +120,11 @@ export default function TenantPortal() {
     const initialKnowledge = [
       { item_type: "faq", title: "Common customer questions", content: business.common_questions.trim() },
       { item_type: "policy", title: "Customer policies and conditions", content: business.customer_policies.trim() },
-      { item_type: "other", title: "Booking or order process", content: business.booking_process.trim() }
+      { item_type: "other", title: "Booking or order process", content: business.booking_process.trim() },
+      { item_type: "about", title: "Brand voice and customer communication", content: business.brand_voice.trim() },
+      { item_type: "service", title: "Pricing, estimates and quote rules", content: business.pricing_rules.trim() },
+      { item_type: "policy", title: "Customer complaints and issue handling", content: business.customer_complaints.trim() },
+      { item_type: "contact", title: "Human handoff and escalation rules", content: business.handoff_rules.trim() }
     ].filter(entry => entry.content);
     let knowledgeError = null;
     if (initialKnowledge.length) {
@@ -133,6 +137,24 @@ export default function TenantPortal() {
     if (assistantError) setError("Business saved, but assistant setup needs attention: " + assistantError.message);
     else if (knowledgeError) setMessage("Business created. Some initial FAQ/policy drafts need to be added again: " + knowledgeError.message);
     else setMessage("Business created as pending. Your FAQ and policy notes are private drafts. ORBITAL X FUTURE approval and publication are required before customers can use them.");
+  }
+
+  async function createMissingAssistant() {
+    const businessRow = businesses.find(row => row.id === selected);
+    if (!businessRow) return;
+    setBusy(true); setError(""); setMessage("");
+    const slug = slugify(businessRow.business_slug || businessRow.business_name) + "-sasha";
+    const { data, error: err } = await supabase.from("sasha_assistants").insert({
+      business_id: selected, public_slug: slug, display_name: "Sasha AI",
+      greeting: "Hello! I am the virtual assistant for " + businessRow.business_name + ". How can I help you today?",
+      branding_mode: "white_label", enabled: false
+    }).select("id,business_id,public_slug,display_name,greeting,branding_mode,enabled").single();
+    setBusy(false);
+    if (err) setError(err.message); else {
+      setAssistant(data);
+      setAssistantForm({ display_name: data.display_name, greeting: data.greeting, branding_mode: data.branding_mode });
+      setMessage("Dedicated assistant created and linked to this business. It remains inactive until founder approval, payment verification and knowledge publication.");
+    }
   }
 
   async function saveAssistant(event) {
@@ -208,6 +230,10 @@ export default function TenantPortal() {
             <label>Common customer questions (optional)<textarea maxLength="4000" value={business.common_questions} onChange={e => setBusiness(v => ({ ...v, common_questions: e.target.value }))} placeholder="Add questions customers often ask and the accurate answers Sasha should use." /></label>
             <label>Customer policies and conditions (optional)<textarea maxLength="4000" value={business.customer_policies} onChange={e => setBusiness(v => ({ ...v, customer_policies: e.target.value }))} placeholder="Refunds, cancellations, deposits, warranties, delivery terms, age restrictions, etc." /></label>
             <label>How customers book, order or request service (optional)<textarea maxLength="3000" value={business.booking_process} onChange={e => setBusiness(v => ({ ...v, booking_process: e.target.value }))} placeholder="Explain the steps and the contact method. Sasha will not claim to complete a booking or payment." /></label>
+            <label>Brand voice and communication style (optional)<textarea maxLength="3000" value={business.brand_voice} onChange={e => setBusiness(v => ({ ...v, brand_voice: e.target.value }))} placeholder="How should Sasha sound? Friendly, formal, concise, warm? Words or claims she must avoid?" /></label>
+            <label>Pricing, estimates and quote rules (optional)<textarea maxLength="3000" value={business.pricing_rules} onChange={e => setBusiness(v => ({ ...v, pricing_rules: e.target.value }))} placeholder="Which prices are fixed, which require a quote, what affects the final price, and what Sasha must never guess." /></label>
+            <label>Customer complaints and issue handling (optional)<textarea maxLength="3000" value={business.customer_complaints} onChange={e => setBusiness(v => ({ ...v, customer_complaints: e.target.value }))} placeholder="How should Sasha respond to complaints, delays, damaged goods or service problems?" /></label>
+            <label>Human handoff and escalation rules (optional)<textarea maxLength="3000" value={business.handoff_rules} onChange={e => setBusiness(v => ({ ...v, handoff_rules: e.target.value }))} placeholder="When must Sasha stop and refer the customer to a human? Which public contact method should she give?" /></label>
             <label>Website (optional)<input type="url" placeholder="https://" value={business.website_url} onChange={e => setBusiness(v => ({ ...v, website_url: e.target.value }))} /></label>
             <label>Public email (optional)<input type="email" value={business.public_contact_email} onChange={e => setBusiness(v => ({ ...v, public_contact_email: e.target.value }))} /></label>
             <label>Public phone (optional; visible to customers)<input maxLength="40" value={business.public_contact_phone} onChange={e => setBusiness(v => ({ ...v, public_contact_phone: e.target.value }))} /></label>
@@ -232,7 +258,7 @@ export default function TenantPortal() {
           {selected && <>
             <section className="tenant-card">
               <h2>{businesses.find(row => row.id === selected)?.business_name || "Business workspace"}</h2>
-              <p>Workspace access is enforced by database Row Level Security. Pending accounts remain private and cannot activate a public assistant.</p>
+              <p>Workspace access is enforced by database Row Level Security. Your assistant is permanently linked to this business workspace; it cannot be activated until platform review, commercial verification and knowledge publication are complete.</p><p className="tenant-muted">Owner account: {businesses.find(row => row.id === selected)?.owner_email || session.user.email} · Application: {businesses.find(row => row.id === selected)?.status?.replaceAll("_", " ")} · Payment: {businesses.find(row => row.id === selected)?.payment_status || "not set"}</p>
               <form onSubmit={saveAssistant}>
                 <h3>Assistant settings</h3>
                 {assistant ? <>
@@ -241,7 +267,7 @@ export default function TenantPortal() {
                   <label>Branding<select value={assistantForm.branding_mode} onChange={e => setAssistantForm(v => ({ ...v, branding_mode: e.target.value }))}><option value="white_label">White label</option><option value="powered_by_orbital">Powered by ORBITAL X FUTURE</option></select></label>
                   <p className="tenant-muted">Assistant slug: {assistant.public_slug} · {assistant.enabled ? "Activated" : "Awaiting platform activation"}</p>{assistant.enabled && <p><a href={"/a/" + assistant.public_slug} target="_blank" rel="noreferrer">Open customer-facing assistant</a></p>}
                   <button disabled={busy}>Save assistant settings</button>
-                </> : <p>Assistant configuration is not available for this business yet.</p>}
+                </> : <><p>Assistant configuration is missing. Create the dedicated assistant record for this business before proceeding.</p><button type="button" disabled={busy} onClick={createMissingAssistant}>Create linked Sasha assistant</button></>}
               </form>
             </section>
             <section className="tenant-card">
