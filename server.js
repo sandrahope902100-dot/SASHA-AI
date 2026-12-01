@@ -624,6 +624,7 @@ app.get("/api/config", assistantLookupRateLimit, async (req, res) => {
         parentBrand: publicAssistant.assistant.branding_mode === "powered_by_orbital" ? "ORBITAL X FUTURE" : "",
         businessMode: true,
         businessName: publicAssistant.business.business_name,
+        businessDescription: "Ask me about " + publicAssistant.business.business_name + "'s published business information.",
         greeting: publicAssistant.assistant.greeting,
         website: publicAssistant.business.website_url || "",
         publicEmail: publicAssistant.business.public_contact_email || "",
