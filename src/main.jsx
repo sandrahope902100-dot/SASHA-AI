@@ -46,7 +46,11 @@ function SashaAI({ assistantSlug = "" }) {
       })
       .then(config => {
         setBusinessConfig(config);
-        if (assistantSlug && config.greeting) setMessages([{ role: "assistant", text: config.greeting }]);
+        if (assistantSlug && config.greeting) {
+          setMessages(current => current.length === 1 && current[0]?.role === "assistant"
+            ? [{ role: "assistant", text: config.greeting }]
+            : current);
+        }
       })
       .catch(error => {
         if (error.name !== "AbortError") {
