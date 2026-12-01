@@ -160,7 +160,7 @@ export default function TenantPortal() {
       <p>Create a secure owner login first. After email confirmation, complete the business onboarding form to configure Sasha for your company.</p>
       <form onSubmit={authenticate}>
         <label>Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label>Password<input type="password" minLength="12" autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <label>Password<input type="password" minLength={mode === "signup" ? 12 : 1} autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e => setPassword(e.target.value)} /></label>
         {mode === "signup" && <label>Confirm password<input type="password" minLength="12" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>}
         <button disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</button>
       </form>
