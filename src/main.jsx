@@ -686,7 +686,7 @@ function SashaAI() {
       gap: 8px;
     }
 
-    .install-button {
+    .portal-link {\n      color: #bfe6ff;\n      border: 1px solid #438dca;\n      background: #132b45;\n      padding: 10px 12px;\n      border-radius: 22px;\n      font-size: 12px;\n      text-decoration: none;\n      white-space: nowrap;\n    }\n\n    .install-button {
       border: 1px solid #4dbdff;
       background: linear-gradient(135deg, #147bc2, #173d78);
       color: #ffffff;
@@ -916,7 +916,7 @@ function SashaAI() {
             </div>
           </div>
 
-          <div className="header-actions">
+          <div className="header-actions">\n            <a className="portal-link" href="/business">Business Portal</a>
             {installPrompt && (
               <button
                 className="install-button"
