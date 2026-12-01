@@ -4,12 +4,24 @@ const assert = require("node:assert/strict");
 const baseUrl = (process.env.SASHA_BASE_URL || "https://sasha-ai-ttk7.onrender.com").replace(/\/+$/, "");
 
 async function get(path) {
-  return fetch(baseUrl + path, {
-    method: "GET",
-    redirect: "follow",
-    headers: { accept: "application/json, text/html;q=0.9" },
-    signal: AbortSignal.timeout(15000)
-  });
+  let response;
+  for (let attempt = 1; attempt <= 9; attempt++) {
+    response = await fetch(baseUrl + path, {
+      method: "GET",
+      redirect: "follow",
+      headers: { accept: "application/json, text/html;q=0.9" },
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (![502, 503, 504].includes(response.status) || attempt === 9) {
+      return response;
+    }
+
+    console.log("Service returned HTTP " + response.status +
+      "; retrying after a possible Render cold start (" + attempt + "/8).");
+    await new Promise(resolve => setTimeout(resolve, 8000));
+  }
+  return response;
 }
 
 async function check(name, fn) {
