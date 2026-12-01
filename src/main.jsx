@@ -919,7 +919,7 @@ function SashaAI({ assistantSlug = "" }) {
           <div className="brand">
             <img className="orb" src="/sasha-avatar.jpg" alt="Sasha AI" />
             <div>
-              <h1>SASHA AI</h1>
+              <h1>{businessConfig?.productName || "SASHA AI"}</h1>
               <small>{businessConfig?.businessMode ? "AI CUSTOMER ASSISTANT" : "YOUR AI COMPANION"}</small>
             </div>
           </div>
