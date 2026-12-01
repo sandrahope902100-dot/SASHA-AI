@@ -8,7 +8,7 @@ const blank = {
   owner_contact_phone: "", internal_escalation_email: "", business_country: "",
   business_city: "", business_region: "", business_address_private: "",
   timezone: "America/Jamaica", currency_code: "JMD", business_description: "",
-  services_summary: "", opening_hours: "", service_area: "", preferred_language: "English", common_questions: "", customer_policies: "", booking_process: ""
+  services_summary: "", opening_hours: "", service_area: "", preferred_language: "English", common_questions: "", customer_policies: "", booking_process: "", brand_voice: "", pricing_rules: "", customer_complaints: "", handoff_rules: ""
 };
 const slugify = value => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 
@@ -120,7 +120,7 @@ export default function TenantPortal() {
     const initialKnowledge = [
       { item_type: "faq", title: "Common customer questions", content: business.common_questions.trim() },
       { item_type: "policy", title: "Customer policies and conditions", content: business.customer_policies.trim() },
-      { item_type: "other", title: "Booking or order process", content: business.booking_process.trim() }
+      { item_type: "other", title: "Booking or order process", content: business.booking_process.trim() },\n      { item_type: "about", title: "Brand voice and customer communication", content: business.brand_voice.trim() },\n      { item_type: "service", title: "Pricing, estimates and quote rules", content: business.pricing_rules.trim() },\n      { item_type: "policy", title: "Customer complaints and issue handling", content: business.customer_complaints.trim() },\n      { item_type: "contact", title: "Human handoff and escalation rules", content: business.handoff_rules.trim() }
     ].filter(entry => entry.content);
     let knowledgeError = null;
     if (initialKnowledge.length) {
@@ -208,6 +208,10 @@ export default function TenantPortal() {
             <label>Common customer questions (optional)<textarea maxLength="4000" value={business.common_questions} onChange={e => setBusiness(v => ({ ...v, common_questions: e.target.value }))} placeholder="Add questions customers often ask and the accurate answers Sasha should use." /></label>
             <label>Customer policies and conditions (optional)<textarea maxLength="4000" value={business.customer_policies} onChange={e => setBusiness(v => ({ ...v, customer_policies: e.target.value }))} placeholder="Refunds, cancellations, deposits, warranties, delivery terms, age restrictions, etc." /></label>
             <label>How customers book, order or request service (optional)<textarea maxLength="3000" value={business.booking_process} onChange={e => setBusiness(v => ({ ...v, booking_process: e.target.value }))} placeholder="Explain the steps and the contact method. Sasha will not claim to complete a booking or payment." /></label>
+            <label>Brand voice and communication style (optional)<textarea maxLength="3000" value={business.brand_voice} onChange={e => setBusiness(v => ({ ...v, brand_voice: e.target.value }))} placeholder="How should Sasha sound? Friendly, formal, concise, warm? Words or claims she must avoid?" /></label>
+            <label>Pricing, estimates and quote rules (optional)<textarea maxLength="3000" value={business.pricing_rules} onChange={e => setBusiness(v => ({ ...v, pricing_rules: e.target.value }))} placeholder="Which prices are fixed, which require a quote, what affects the final price, and what Sasha must never guess." /></label>
+            <label>Customer complaints and issue handling (optional)<textarea maxLength="3000" value={business.customer_complaints} onChange={e => setBusiness(v => ({ ...v, customer_complaints: e.target.value }))} placeholder="How should Sasha respond to complaints, delays, damaged goods or service problems?" /></label>
+            <label>Human handoff and escalation rules (optional)<textarea maxLength="3000" value={business.handoff_rules} onChange={e => setBusiness(v => ({ ...v, handoff_rules: e.target.value }))} placeholder="When must Sasha stop and refer the customer to a human? Which public contact method should she give?" /></label>
             <label>Website (optional)<input type="url" placeholder="https://" value={business.website_url} onChange={e => setBusiness(v => ({ ...v, website_url: e.target.value }))} /></label>
             <label>Public email (optional)<input type="email" value={business.public_contact_email} onChange={e => setBusiness(v => ({ ...v, public_contact_email: e.target.value }))} /></label>
             <label>Public phone (optional; visible to customers)<input maxLength="40" value={business.public_contact_phone} onChange={e => setBusiness(v => ({ ...v, public_contact_phone: e.target.value }))} /></label>
