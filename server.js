@@ -193,7 +193,7 @@ async function loadPublicAssistant(slug) {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     throw new Error("Public business assistants are not configured yet.");
   }
-  const response = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/get_sasha_public_assistant", {
+  const response = await fetch((SUPABASE_URL.endsWith("/") ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL) + "/rest/v1/rpc/get_sasha_public_assistant", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
