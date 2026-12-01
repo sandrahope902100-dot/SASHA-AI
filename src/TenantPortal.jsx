@@ -120,7 +120,8 @@ export default function TenantPortal() {
     const initialKnowledge = [
       { item_type: "faq", title: "Common customer questions", content: business.common_questions.trim() },
       { item_type: "policy", title: "Customer policies and conditions", content: business.customer_policies.trim() },
-      { item_type: "other", title: "Booking or order process", content: business.booking_process.trim() },\n      { item_type: "about", title: "Brand voice and customer communication", content: business.brand_voice.trim() },\n      { item_type: "service", title: "Pricing, estimates and quote rules", content: business.pricing_rules.trim() },\n      { item_type: "policy", title: "Customer complaints and issue handling", content: business.customer_complaints.trim() },\n      { item_type: "contact", title: "Human handoff and escalation rules", content: business.handoff_rules.trim() }
+      { item_type: "other", title: "Booking or order process", content: business.booking_process.trim() },
+      { item_type: "about", title: "Brand voice and customer communication", content: business.brand_voice.trim() },\n      { item_type: "service", title: "Pricing, estimates and quote rules", content: business.pricing_rules.trim() },\n      { item_type: "policy", title: "Customer complaints and issue handling", content: business.customer_complaints.trim() },\n      { item_type: "contact", title: "Human handoff and escalation rules", content: business.handoff_rules.trim() }
     ].filter(entry => entry.content);
     let knowledgeError = null;
     if (initialKnowledge.length) {
