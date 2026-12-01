@@ -955,7 +955,9 @@ function SashaAI({ assistantSlug = "" }) {
 
           <div className="status">
             {businessConfig?.businessMode
-              ? "BUSINESS MODE • POWERED BY SASHA AI"
+              ? businessConfig.parentBrand
+                ? "BUSINESS MODE • POWERED BY " + businessConfig.parentBrand
+                : "BUSINESS ASSISTANT"
               : "POWERED BY ORBITAL X FUTURE"}
           </div>
 
@@ -1048,7 +1050,11 @@ function SashaAI({ assistantSlug = "" }) {
           </form>
 
           <div className="footer">
-            SASHA AI • POWERED BY ORBITAL X FUTURE
+            {businessConfig?.businessMode
+              ? businessConfig.parentBrand
+                ? businessConfig.productName + " • POWERED BY " + businessConfig.parentBrand
+                : businessConfig.productName
+              : "SASHA AI • POWERED BY ORBITAL X FUTURE"}
           </div>
           <p className="privacy-notice">
             Prototype privacy notice: Messages are sent to Google Gemini to generate replies. Microphone transcription uses your browser/device speech-recognition service and may be processed under that provider's terms. When voice is enabled, reply text is also sent to Fish Audio for speech generation. This app does not save chat history; refreshing the page clears this conversation. Provider processing and retention depend on their policies and your account tier. Do not enter passwords, payment details, confidential business information, or sensitive personal information.
