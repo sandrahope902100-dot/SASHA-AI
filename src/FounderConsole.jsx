@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase.js";
+import FounderOperations from "./FounderOperations.jsx";
 
 const styles = `
   * { box-sizing: border-box; }
@@ -22,6 +23,17 @@ const styles = `
   .founder-row p { color: #b4c7dc; line-height: 1.5; white-space: pre-wrap; }
   .founder-qr { max-width: 230px; background: white; padding: 10px; border-radius: 8px; }
   .founder-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .founder-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px 14px; }
+  .founder-fields p { margin:6px 0; color:#c1d3e6; line-height:1.5; overflow-wrap:anywhere; }
+  .founder-fields strong { color:#f2f7ff; }
+  .founder-shell textarea { width:100%; min-height:90px; padding:12px; margin-top:6px; border:1px solid #355675; border-radius:9px; background:#0b1727; color:white; font:inherit; }
+  .founder-toolbar { display:grid; grid-template-columns:minmax(0,1fr) minmax(170px,230px); gap:10px; margin:12px 0; }
+  .founder-business { width:100%; text-align:left; display:block!important; background:#0b1929!important; border-color:#29445f!important; }
+  .founder-business.active { border-color:#52c5ff!important; background:#15314c!important; }
+  .founder-status { display:inline-block; padding:4px 8px; border-radius:20px; background:#263c55; color:#d8ebff; font-size:11px; text-transform:capitalize; }
+  .founder-checklist { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; margin:12px 0; }
+  .founder-check { padding:9px 11px; border:1px solid #294968; border-radius:9px; background:#0b1929; font-size:12px; color:#c8d9eb; }
+  .founder-check.ok { border-color:#267a68; color:#a9ecd9; }
   @media(max-width:520px) { .founder-shell { padding: 14px 10px 32px; } .founder-card { padding: 15px; } }
 `;
 
@@ -184,14 +196,7 @@ export default function FounderConsole() {
       <button className="secondary" onClick={() => supabase.auth.signOut()}>Sign out</button>
     </section> : <>
       <section className="founder-card founder-top"><div><strong>Verified founder session</strong><p className="founder-muted">{session.user.email} · AAL2</p></div><div><button className="secondary" onClick={refreshConsole} disabled={busy}>Refresh records</button><button className="danger" onClick={() => supabase.auth.signOut()}>Sign out</button></div></section>
-      <section className="founder-card"><h2>Business applications ({businesses.length})</h2>{!businesses.length && <p className="founder-muted">No business applications found.</p>}
-        {businesses.map(b => <article className="founder-row" key={b.id}><div className="founder-top"><div><h3>{b.business_name}</h3><small>{b.industry} · {b.business_city}, {b.business_country} · {b.status}</small></div><strong>{b.currency_code || ""}</strong></div>
-          <p>{b.business_description}</p><p><strong>Services:</strong> {b.services_summary}</p><p><strong>Owner:</strong> {b.owner_contact_name || "Not supplied"} · {b.owner_contact_phone || "No private phone"} · {b.internal_escalation_email || "No escalation email"}</p><p><strong>Public contacts:</strong> {b.public_contact_email || "—"} · {b.public_contact_phone || "—"} · {b.website_url || "—"}</p><p><strong>Private address:</strong> {b.business_address_private || "Not supplied"}</p>
-          {b.status !== "approved" && <button disabled={busy} onClick={() => updateBusiness(b.id, { status: "approved" })}>Approve business</button>}
-        </article>)}
-      </section>
-      <section className="founder-card"><h2>Assistant activation ({assistants.length})</h2>{assistants.map(a => { const b = businesses.find(row => row.id === a.business_id); return <article className="founder-row" key={a.id}><strong>{a.display_name}</strong><p>{b?.business_name || "Business"} · /a/{a.public_slug}</p><button disabled={busy || !a.enabled && b?.status !== "approved"} onClick={() => updateAssistant(a.id, !a.enabled)}>{a.enabled ? "Deactivate assistant" : "Activate approved assistant"}</button></article>; })}</section>
-      <section className="founder-card"><h2>Knowledge review ({knowledge.length})</h2>{knowledge.map(k => <article className="founder-row" key={k.id}><strong>{k.title}</strong><small> · {k.item_type} · {businesses.find(b => b.id === k.business_id)?.business_name || "Business"}</small><p>{k.content}</p><button disabled={busy} onClick={() => updateKnowledge(k.id, !k.is_published)}>{k.is_published ? "Unpublish" : "Publish"}</button></article>)}</section>
+      <FounderOperations />
     </>}
     {error && <div className="notice error" role="alert">{error}</div>}{message && <div className="notice" role="status">{message}</div>}
     <p className="founder-muted">This console uses the signed-in founder session and database row-level security. Approval, activation and publication remain protected by database-side AAL2 checks.</p>
