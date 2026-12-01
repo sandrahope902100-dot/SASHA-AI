@@ -2,7 +2,14 @@ import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase.js";
 import "./tenant.css";
 
-const blank = { business_name: "", business_slug: "", industry: "Other", website_url: "", public_contact_email: "", public_contact_phone: "" };
+const blank = {
+  business_name: "", business_slug: "", industry: "Other", website_url: "",
+  public_contact_email: "", public_contact_phone: "", owner_contact_name: "",
+  owner_contact_phone: "", internal_escalation_email: "", business_country: "",
+  business_city: "", business_region: "", business_address_private: "",
+  timezone: "America/Jamaica", currency_code: "JMD", business_description: "",
+  services_summary: "", opening_hours: "", service_area: "", preferred_language: "English"
+};
 const slugify = value => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 
 export default function TenantPortal() {
@@ -10,6 +17,9 @@ export default function TenantPortal() {
   const [mode, setMode] = useState("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [businesses, setBusinesses] = useState([]);
   const [selected, setSelected] = useState("");
   const [assistant, setAssistant] = useState(null);
@@ -23,7 +33,7 @@ export default function TenantPortal() {
 
   const refreshBusinesses = useCallback(async () => {
     const { data, error: err } = await supabase.from("sasha_businesses")
-      .select("id,business_name,business_slug,industry,status,website_url,public_contact_email,public_contact_phone")
+      .select("id,business_name,business_slug,industry,status,website_url,public_contact_email,public_contact_phone,owner_contact_name,owner_contact_phone,internal_escalation_email,business_country,business_city,business_region,business_address_private,timezone,currency_code,business_description,services_summary,opening_hours,service_area,preferred_language")
       .order("created_at", { ascending: false });
     if (err) { setError(err.message); return; }
     setBusinesses(data || []);
@@ -62,6 +72,7 @@ export default function TenantPortal() {
 
   async function authenticate(event) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    if (mode === "signup" && password !== confirmPassword) { setBusy(false); setError("Your passwords do not match."); return; }
     const result = mode === "signup"
       ? await supabase.auth.signUp({ email: email.trim(), password })
       : await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -69,18 +80,36 @@ export default function TenantPortal() {
     if (result.error) setError(result.error.message);
     else if (mode === "signup" && !result.data.session) setMessage("Check your email to confirm your account, then sign in.");
     else setMessage(mode === "signup" ? "Account created." : "Signed in.");
-    setPassword("");
+    setPassword(""); setConfirmPassword("");
   }
 
   async function createBusiness(event) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    if (!privacyAccepted || !termsAccepted) { setBusy(false); setError("Please accept the privacy notice and service terms before creating this business workspace."); return; }
     const name = business.business_name.trim();
     const slug = slugify(business.business_slug || name);
     const { data, error: err } = await supabase.from("sasha_businesses").insert({
       owner_user_id: session.user.id, business_name: name, business_slug: slug,
       industry: business.industry.trim() || "Other", website_url: business.website_url.trim() || null,
       public_contact_email: business.public_contact_email.trim() || null,
-      public_contact_phone: business.public_contact_phone.trim() || null
+      public_contact_phone: business.public_contact_phone.trim() || null,
+      owner_contact_name: business.owner_contact_name.trim(),
+      owner_contact_phone: business.owner_contact_phone.trim() || null,
+      internal_escalation_email: business.internal_escalation_email.trim() || null,
+      business_country: business.business_country.trim(),
+      business_city: business.business_city.trim(),
+      business_region: business.business_region.trim() || null,
+      business_address_private: business.business_address_private.trim() || null,
+      timezone: business.timezone.trim(),
+      currency_code: business.currency_code,
+      business_description: business.business_description.trim(),
+      services_summary: business.services_summary.trim(),
+      opening_hours: business.opening_hours.trim() || null,
+      service_area: business.service_area.trim() || null,
+      preferred_language: business.preferred_language,
+      privacy_notice_accepted_at: new Date().toISOString(),
+      terms_accepted_at: new Date().toISOString(),
+      consent_version: "2026-12-01-v1"
     }).select("id").single();
     if (err) { setBusy(false); setError(err.message); return; }
     const { error: assistantError } = await supabase.from("sasha_assistants").insert({
@@ -88,7 +117,7 @@ export default function TenantPortal() {
       greeting: "Hello! I am the virtual assistant for " + name + ". How can I help you today?",
       branding_mode: "white_label", enabled: false
     });
-    setBusiness(blank); await refreshBusinesses(); setSelected(data.id); setBusy(false);
+    setBusiness(blank); setPrivacyAccepted(false); setTermsAccepted(false); await refreshBusinesses(); setSelected(data.id); setBusy(false);
     if (assistantError) setError("Business saved, but assistant setup needs attention: " + assistantError.message);
     else setMessage("Business created as pending. ORBITAL X FUTURE approval is required before the assistant can be activated.");
   }
@@ -128,10 +157,11 @@ export default function TenantPortal() {
     <header className="tenant-header"><div><small>ORBITAL X FUTURE</small><h1>Sasha AI Business Portal</h1></div><a href="/">Back to Sasha AI</a></header>
     {!session ? <section className="tenant-card auth-card">
       <h2>{mode === "signup" ? "Create a business account" : "Sign in"}</h2>
-      <p>Manage your business profile, assistant settings and business knowledge.</p>
+      <p>Create a secure owner login first. After email confirmation, complete the business onboarding form to configure Sasha for your company.</p>
       <form onSubmit={authenticate}>
         <label>Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label>Password<input type="password" minLength="8" autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <label>Password<input type="password" minLength="12" autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e => setPassword(e.target.value)} /></label>
+        {mode === "signup" && <label>Confirm password<input type="password" minLength="12" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>}
         <button disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</button>
       </form>
       <button className="text-button" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setError(""); setMessage(""); }}>{mode === "signup" ? "Already registered? Sign in" : "Need an account? Register"}</button>
@@ -144,15 +174,33 @@ export default function TenantPortal() {
             <strong>{row.business_name}</strong><small>{row.industry} · {row.status.replaceAll("_", " ")}</small>
           </button>)}
           {!businesses.length && <p>No business accounts yet. Create your first one below.</p>}
-          <h3>Add a business</h3>
+          <h3>Register a business workspace</h3><p className="tenant-muted">Complete the required details so Sasha can understand what your business does, where it operates and how customers should reach you.</p>
           <form onSubmit={createBusiness}>
             <label>Business name<input required minLength="2" maxLength="120" value={business.business_name} onChange={e => setBusiness(v => ({ ...v, business_name: e.target.value, business_slug: slugify(e.target.value) }))} /></label>
             <label>Business slug<input required maxLength="80" value={business.business_slug} onChange={e => setBusiness(v => ({ ...v, business_slug: slugify(e.target.value) }))} /></label>
-            <label>Industry<input maxLength="80" value={business.industry} onChange={e => setBusiness(v => ({ ...v, industry: e.target.value }))} /></label>
+            <label>Industry / business category<input required minLength="2" maxLength="80" value={business.industry} onChange={e => setBusiness(v => ({ ...v, industry: e.target.value }))} placeholder="e.g. Roofing, beauty, restaurant, retail" /></label>
+            <label>Owner / authorised contact full name<input required minLength="2" maxLength="120" value={business.owner_contact_name} onChange={e => setBusiness(v => ({ ...v, owner_contact_name: e.target.value }))} /></label>
+            <label>Owner contact phone (private)<input maxLength="40" value={business.owner_contact_phone} onChange={e => setBusiness(v => ({ ...v, owner_contact_phone: e.target.value }))} /></label>
+            <label>Country<input required maxLength="80" value={business.business_country} onChange={e => setBusiness(v => ({ ...v, business_country: e.target.value }))} placeholder="e.g. Jamaica" /></label>
+            <label>City / town<input required maxLength="100" value={business.business_city} onChange={e => setBusiness(v => ({ ...v, business_city: e.target.value }))} /></label>
+            <label>Parish / state / region<input maxLength="100" value={business.business_region} onChange={e => setBusiness(v => ({ ...v, business_region: e.target.value }))} /></label>
+            <label>Business street address (private; not shown to customers)<input maxLength="300" value={business.business_address_private} onChange={e => setBusiness(v => ({ ...v, business_address_private: e.target.value }))} /></label>
+            <label>Time zone<input required maxLength="80" value={business.timezone} onChange={e => setBusiness(v => ({ ...v, timezone: e.target.value }))} placeholder="e.g. America/Jamaica" /></label>
+            <label>Business currency<select required value={business.currency_code} onChange={e => setBusiness(v => ({ ...v, currency_code: e.target.value }))}><option value="JMD">JMD — Jamaican Dollar</option><option value="USD">USD — US Dollar</option><option value="CAD">CAD — Canadian Dollar</option><option value="GBP">GBP — Pound Sterling</option><option value="EUR">EUR — Euro</option><option value="AUD">AUD — Australian Dollar</option><option value="AED">AED — UAE Dirham</option><option value="TTD">TTD — Trinidad and Tobago Dollar</option></select></label>
+            <label>Preferred customer language<select value={business.preferred_language} onChange={e => setBusiness(v => ({ ...v, preferred_language: e.target.value }))}><option>English</option><option>Jamaican Patois and English</option><option>Spanish</option><option>French</option><option>Portuguese</option></select></label>
+            <label>Business description<textarea required maxLength="2000" value={business.business_description} onChange={e => setBusiness(v => ({ ...v, business_description: e.target.value }))} placeholder="What does your business do? Who do you serve? What makes your business different?" /></label>
+            <label>Services / products and prices<textarea required maxLength="4000" value={business.services_summary} onChange={e => setBusiness(v => ({ ...v, services_summary: e.target.value }))} placeholder="List services/products, prices or price ranges, and any important conditions. Sasha must not guess missing prices." /></label>
+            <label>Opening hours<textarea maxLength="1000" value={business.opening_hours} onChange={e => setBusiness(v => ({ ...v, opening_hours: e.target.value }))} placeholder="e.g. Mon–Fri 9am–5pm; Saturday 10am–2pm; Sunday closed" /></label>
+            <label>Service area / delivery area<textarea maxLength="500" value={business.service_area} onChange={e => setBusiness(v => ({ ...v, service_area: e.target.value }))} /></label>
             <label>Website (optional)<input type="url" placeholder="https://" value={business.website_url} onChange={e => setBusiness(v => ({ ...v, website_url: e.target.value }))} /></label>
             <label>Public email (optional)<input type="email" value={business.public_contact_email} onChange={e => setBusiness(v => ({ ...v, public_contact_email: e.target.value }))} /></label>
-            <label>Public phone (optional)<input value={business.public_contact_phone} onChange={e => setBusiness(v => ({ ...v, public_contact_phone: e.target.value }))} /></label>
-            <button disabled={busy}>Create business account</button>
+            <label>Public phone (optional; visible to customers)<input maxLength="40" value={business.public_contact_phone} onChange={e => setBusiness(v => ({ ...v, public_contact_phone: e.target.value }))} /></label>
+            <label>Internal escalation email (private; used for future support workflows)<input type="email" maxLength="254" value={business.internal_escalation_email} onChange={e => setBusiness(v => ({ ...v, internal_escalation_email: e.target.value }))} /></label>
+            <div className="tenant-privacy-panel"><strong>Privacy and confidentiality</strong><p>Your workspace is tied to your signed-in account. Database access rules restrict each business owner to their own business records. Your owner contact details, private address and internal escalation email are not sent to the public assistant. Only business details and knowledge explicitly approved for publication can be used in customer conversations. ORBITAL X FUTURE platform administrators may access account data when necessary for security, support, review or service operation. Do not submit passwords, payment-card data or sensitive personal/customer records.</p>
+              <label className="tenant-check"><input type="checkbox" checked={privacyAccepted} onChange={e => setPrivacyAccepted(e.target.checked)} required /> I have read and accept the privacy and data-use notice.</label>
+              <label className="tenant-check"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required /> I confirm I am authorised to register this business and agree to the Sasha AI service terms.</label>
+            </div>
+            <button disabled={busy || !privacyAccepted || !termsAccepted}>Submit business for review</button>
           </form>
         </section>
         <div>
@@ -187,6 +235,6 @@ export default function TenantPortal() {
     </>}
     {error && <div className="tenant-feedback error" role="alert">{error}</div>}
     {message && <div className="tenant-feedback success" role="status">{message}</div>}
-    <p className="tenant-foot">Business data is scoped by Supabase Auth and Row Level Security. Platform approval controls activation. Do not enter passwords, payment-card details or highly sensitive personal information as business knowledge.</p>
+    <p className="tenant-foot">Business records are restricted to the signed-in owner by database access policies. Public assistant access is separate and requires platform approval plus explicit publication. Owner contact details, private address and internal escalation email are never included in the public assistant profile. Do not enter passwords, payment-card details or sensitive customer records.</p>
   </main>;
 }
