@@ -44,4 +44,4 @@ $function$;
 
 revoke all on function public.get_sasha_public_assistant(text) from public;
 revoke all on function public.get_sasha_public_assistant(text) from anon, authenticated;
-grant execute on function public.get_sasha_public_assistant(text) to anon;
+grant execute on function public.get_sasha_public_assistant(text) to anon, authenticated;
