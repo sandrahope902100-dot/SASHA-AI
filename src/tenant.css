@@ -4,3 +4,8 @@
 .tenant-privacy-panel p{font-size:12px;line-height:1.6;color:#a9bfd7}
 .tenant-card label.tenant-check{display:flex!important;flex-direction:row;align-items:flex-start;gap:10px;font-size:12px;line-height:1.5;margin-top:12px}
 .tenant-card label.tenant-check input{width:17px;min-width:17px;height:17px;margin:1px 0 0;accent-color:#43b9ff}
+
+.tenant-terms{border-top:1px solid #2b4965;margin-top:12px;padding-top:12px;color:#d3e6f8;font-size:12px}
+.tenant-terms summary{cursor:pointer;color:#83d2ff;font-weight:bold}
+.tenant-terms ul{padding-left:20px;color:#a9bfd7;line-height:1.6}
+.tenant-terms li{margin:7px 0}
