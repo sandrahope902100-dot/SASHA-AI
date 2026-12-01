@@ -13,6 +13,12 @@ alter table public.sasha_businesses
   add column if not exists reviewed_at timestamptz,
   add column if not exists reviewed_by uuid references auth.users(id);
 
+update public.sasha_businesses b
+   set owner_email = u.email
+  from auth.users u
+ where u.id = b.owner_user_id
+   and b.owner_email is null;
+
 alter table public.sasha_businesses
   drop constraint if exists sasha_businesses_status_check,
   add constraint sasha_businesses_status_check
