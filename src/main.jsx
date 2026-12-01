@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import TenantPortal from "./TenantPortal.jsx";
+import FounderConsole from "./FounderConsole.jsx";
 
 function SashaAI({ assistantSlug = "" }) {
   const [messages, setMessages] = useState([
@@ -1068,6 +1069,7 @@ function SashaAI({ assistantSlug = "" }) {
 const root = createRoot(document.getElementById("root"));
 const currentPath = window.location.pathname.replace(/\/$/, "");
 const assistantMatch = currentPath.match(/^\/a\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
-if (currentPath === "/business") root.render(<TenantPortal />);
+if (currentPath === "/founder") root.render(<FounderConsole />);
+else if (currentPath === "/business") root.render(<TenantPortal />);
 else if (assistantMatch) root.render(<SashaAI assistantSlug={assistantMatch[1]} />);
 else root.render(<SashaAI />);
