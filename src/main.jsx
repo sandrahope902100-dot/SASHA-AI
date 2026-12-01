@@ -12,7 +12,7 @@ function SashaAI() {
 
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
@@ -27,7 +27,7 @@ function SashaAI() {
   const voiceRequestRef = useRef(0);
   const speechQueueRef = useRef([]);
   const speechWorkerRef = useRef(false);
-  const voiceEnabledRef = useRef(true);
+  const voiceEnabledRef = useRef(false);
   const nextSpeechRef = useRef(null);
 
   useEffect(() => {
@@ -284,6 +284,14 @@ function SashaAI() {
         }
       }
     }
+  }
+
+  function speakMessage(text) {
+    if (!text?.trim()) return;
+    stopSpeaking();
+    voiceEnabledRef.current = true;
+    setVoiceEnabled(true);
+    queueSpeech(text.trim());
   }
 
   function toggleVoice() {
@@ -675,6 +683,22 @@ function SashaAI() {
       white-space: nowrap;
     }
 
+    .message-actions {
+      display: flex;
+      gap: 8px;
+      margin: 6px 0 0 4px;
+    }
+
+    .message-actions button {
+      border: 1px solid #355675;
+      background: #10243a;
+      color: #a9d9ff;
+      border-radius: 14px;
+      padding: 6px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
     .voice-toggle {
       border: 1px solid #438dca;
       background: #132b45;
@@ -894,7 +918,7 @@ function SashaAI() {
               type="button"
             >
               {voiceEnabled
-                ? speaking ? "🔊 Speaking..." : "🔊 Voice ON"
+                ? speaking ? "🔊 Voice ready" : "🔊 Voice ON"
                 : "🔇 Voice OFF"}
             </button>
           </div>
@@ -928,11 +952,21 @@ function SashaAI() {
               {item.role === "assistant" && (
                 <img className="assistant-avatar" src="/sasha-avatar.jpg" alt="Sasha AI" />
               )}
-              <div className="bubble">
-                {item.text || (
-                  loading && index === messages.length - 1
-                    ? "Sasha is thinking..."
-                    : ""
+              <div>
+                <div className="bubble">
+                  {item.text || (
+                    loading && index === messages.length - 1
+                      ? "Sasha is thinking..."
+                      : ""
+                  )}
+                </div>
+                {item.role === "assistant" && item.text?.trim() && (
+                  <div className="message-actions">
+                    <button type="button" onClick={() => speakMessage(item.text)}>▶ Play response</button>
+                    {speaking && index === messages.length - 1 && (
+                      <button type="button" onClick={stopSpeaking}>■ Stop</button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
