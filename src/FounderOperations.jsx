@@ -9,6 +9,18 @@ const blankOps = {
 
 const fmt = value => value ? new Date(value).toLocaleString() : "Not recorded";
 const textValue = value => value === null || value === undefined || value === "" ? "Not supplied" : String(value);
+const draftFromRow = row => ({
+  status: row.status || "pending",
+  package_name: row.package_name || "",
+  package_price: row.package_price == null ? "" : String(row.package_price),
+  package_currency: row.package_currency || row.currency_code || "USD",
+  billing_cycle: row.billing_cycle || "monthly",
+  payment_status: row.payment_status || "not_set",
+  payment_reference: row.payment_reference || "",
+  payment_verified_at: row.payment_verified_at ? new Date(row.payment_verified_at).toISOString().slice(0, 10) : "",
+  review_notes: row.review_notes || "",
+  admin_notes: row.admin_notes || ""
+});
 
 export default function FounderOperations() {
   const [businesses, setBusinesses] = useState([]);
@@ -41,7 +53,14 @@ export default function FounderOperations() {
       setBusinesses(b.data || []);
       setAssistants(a.data || []);
       setKnowledge(k.data || []);
-      setSelectedId(old => (b.data || []).some(row => row.id === old) ? old : (b.data?.[0]?.id || ""));
+      const activeRow = (b.data || []).find(row => row.id === selectedId) || (b.data || [])[0] || null;
+      if (activeRow) {
+        setSelectedId(activeRow.id);
+        setDraft(draftFromRow(activeRow));
+      } else {
+        setSelectedId("");
+        setDraft(blankOps);
+      }
     } catch (e) {
       setError(e.message || "Customer records could not be loaded.");
     } finally {
@@ -53,18 +72,7 @@ export default function FounderOperations() {
 
   function selectBusiness(row) {
     setSelectedId(row.id);
-    setDraft({
-      status: row.status || "pending",
-      package_name: row.package_name || "",
-      package_price: row.package_price == null ? "" : String(row.package_price),
-      package_currency: row.package_currency || row.currency_code || "USD",
-      billing_cycle: row.billing_cycle || "monthly",
-      payment_status: row.payment_status || "not_set",
-      payment_reference: row.payment_reference || "",
-      payment_verified_at: row.payment_verified_at ? new Date(row.payment_verified_at).toISOString().slice(0, 10) : "",
-      review_notes: row.review_notes || "",
-      admin_notes: row.admin_notes || ""
-    });
+    setDraft(draftFromRow(row));
     setNotice("");
     setError("");
   }
@@ -220,7 +228,7 @@ export default function FounderOperations() {
             <label>Payment verification date<input type="date" value={draft.payment_verified_at} onChange={e => setDraft(v => ({...v,payment_verified_at:e.target.value}))} /></label>
             <label>Payment reference<input maxLength="160" value={draft.payment_reference} onChange={e => setDraft(v => ({...v,payment_reference:e.target.value}))} placeholder="Transaction reference" /></label>
           </div>
-          <label>Customer-facing review note (internal record)<textarea maxLength="2000" value={draft.review_notes} onChange={e => setDraft(v => ({...v,review_notes:e.target.value}))} placeholder="Reason for changes requested, approval or rejection. This note is not shown to public visitors." /></label>
+          <label>Internal application review note<textarea maxLength="2000" value={draft.review_notes} onChange={e => setDraft(v => ({...v,review_notes:e.target.value}))} placeholder="Reason for changes requested, approval or rejection. This note is not shown to public visitors." /></label>
           <label>Private founder notes<textarea maxLength="4000" value={draft.admin_notes} onChange={e => setDraft(v => ({...v,admin_notes:e.target.value}))} placeholder="Internal account notes, follow-up and setup requirements." /></label>
           <button disabled={busy}>Save review and commercial details</button>
         </form>
