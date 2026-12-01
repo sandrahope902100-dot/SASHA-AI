@@ -28,6 +28,7 @@ function SashaAI() {
   const speechQueueRef = useRef([]);
   const speechWorkerRef = useRef(false);
   const voiceEnabledRef = useRef(false);
+  const manualPlaybackRef = useRef(false);
   const nextSpeechRef = useRef(null);
 
   useEffect(() => {
@@ -123,6 +124,12 @@ function SashaAI() {
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
+    }
+
+    if (manualPlaybackRef.current) {
+      manualPlaybackRef.current = false;
+      voiceEnabledRef.current = false;
+      setVoiceEnabled(false);
     }
 
     setSpeaking(false);
@@ -276,6 +283,12 @@ function SashaAI() {
         speechWorkerRef.current = false;
         setSpeaking(false);
 
+        if (manualPlaybackRef.current) {
+          manualPlaybackRef.current = false;
+          voiceEnabledRef.current = false;
+          setVoiceEnabled(false);
+        }
+
         if (
           speechQueueRef.current.length &&
           voiceEnabledRef.current
@@ -289,8 +302,9 @@ function SashaAI() {
   function speakMessage(text) {
     if (!text?.trim()) return;
     stopSpeaking();
+    manualPlaybackRef.current = !voiceEnabledRef.current;
     voiceEnabledRef.current = true;
-    setVoiceEnabled(true);
+    if (manualPlaybackRef.current) setVoiceEnabled(true);
     queueSpeech(text.trim());
   }
 
