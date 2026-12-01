@@ -8,6 +8,10 @@ on:
       - ".github/workflows/smoke-test.yml"
       - "server.js"
       - "index.html"
+      - "src/main.jsx"
+      - "package.json"
+      - "vite.config.mjs"
+      - "public/**"
   workflow_dispatch:
 
 permissions:
