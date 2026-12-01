@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import TenantPortal from "./TenantPortal.jsx";
 
-function SashaAI() {
+function SashaAI({ assistantSlug = "" }) {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
@@ -39,12 +39,15 @@ function SashaAI() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch("/api/config", { signal: controller.signal })
+    fetch("/api/config" + (assistantSlug ? "?assistantSlug=" + encodeURIComponent(assistantSlug) : ""), { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw new Error("Business configuration unavailable.");
         return response.json();
       })
-      .then(config => setBusinessConfig(config))
+      .then(config => {
+        setBusinessConfig(config);
+        if (assistantSlug && config.greeting) setMessages([{ role: "assistant", text: config.greeting }]);
+      })
       .catch(error => {
         if (error.name !== "AbortError") {
           console.error("Sasha business configuration could not load:", error);
@@ -52,7 +55,7 @@ function SashaAI() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [assistantSlug]);
 
   useEffect(() => {
     const handleInstallPrompt = event => {
@@ -396,7 +399,8 @@ function SashaAI() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          messages: history
+          messages: history,
+          ...(assistantSlug ? { assistantSlug } : {})
         })
       });
 
@@ -1052,5 +1056,8 @@ function SashaAI() {
 }
 
 const root = createRoot(document.getElementById("root"));
-if (window.location.pathname.replace(/\/$/, "") === "/business") root.render(<TenantPortal />);
+const currentPath = window.location.pathname.replace(/\/$/, "");
+const assistantMatch = currentPath.match(/^\/a\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+if (currentPath === "/business") root.render(<TenantPortal />);
+else if (assistantMatch) root.render(<SashaAI assistantSlug={assistantMatch[1]} />);
 else root.render(<SashaAI />);
